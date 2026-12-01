@@ -1,0 +1,13 @@
+{
+  "host": "127.0.0.1",
+  "port": 8787,
+  "appToken": "(lo genera: node server.mjs new-app-token)",
+  "passphraseHash": "(lo genera: node server.mjs set-passphrase)",
+  "sessionMinutes": 15,
+  "maxWrongAttempts": 5,
+  "lockoutMinutes": 10,
+  "waitSeconds": 25,
+  "ownerName": "Mikael",
+  "wakePrefixes": ["hey", "oye", "ok", "hola"],
+  "aliases": { "yorch": "Jorge", "clau": "Claudia" }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "jarvis-bridge",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "Puente entre la app Jarvis (Android) y los agentes de OpenBot",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node server.mjs", "test": "node --test test/*.test.mjs" }
+}
