@@ -1,112 +1,86 @@
-# Guía completa: Jarvis + OpenBot, todo desde el celular
+# Guía completa: Jarvis con un servidor de OpenBot, todo desde el celular
 
-Vas a necesitar unos 40 minutos, el Galaxy A54 y una tarjeta para pagar el servidor.
+Unos 20 minutos, solo con el Galaxy A54. No hace falta Termius, Tailscale ni instalar nada en el servidor.
 
-| Pieza | Para qué | Costo aprox. |
+```
+ Celular (Jarvis)                                  Servidor de OpenBot (comprado en OpenBot)
+ "oye Jorge" + contraseña ──webhook firmado──▶   routine "Jarvis" de Jorge
+ isla, barritas, cursor   ◀──respuesta (ntfy)──  Jorge contesta y dice qué hacer en el celular
+```
+
+| Pieza | Para qué | Costo |
 | --- | --- | --- |
-| Servidor (VPS) con Ubuntu 24.04, 4 GB de RAM o más | Donde viven Jorge, Claudia y el puente | 5–10 USD al mes |
+| Servidor de OpenBot (plan Starter, Standard o Pro) | Donde viven Jorge y Claudia, encendido aunque tu PC esté apagada | El precio que muestre OpenBot |
 | Suscripción de IA (Claude Pro/Max, ChatGPT Plus, etc.) | El "cerebro" de los agentes. OpenBot no trae IA propia | La que ya tengas |
 | App **OpenBot** (Play Store) | Crear y manejar tus agentes | Gratis |
-| App **Termius** (Play Store) | Escribir comandos en el servidor desde el celular | Gratis |
-| App **Tailscale** (Play Store) | Conexión privada y cifrada celular ↔ servidor | Gratis |
 | **Jarvis.apk** | El asistente de voz con la isla | Gratis |
 
 ---
 
-## Paso 1. Contratar el servidor
+## Paso 1. OpenBot en el celular y comprar el servidor
 
-Cualquier proveedor de VPS sirve (Hetzner, DigitalOcean, Vultr, Contabo…). Ejemplo con **Hetzner**,
-desde Chrome en el celular:
+1. Instala **OpenBot** desde la Play Store (de *nightly-labs*).
+2. **Continue with email**: escribe tu correo y el código que te llega.
+3. **Agregar servidor**: elige un plan y paga. Si la app de Android no te muestra la opción de compra, entra a **openbot.run/app** desde Chrome con el mismo correo: es la misma app en versión web, y la compra está en **Billing** (o en "Add server").
+4. Abre el servidor. Te pedirá **conectar tu IA**: elige Claude (o la que tengas) e inicia sesión. Para Claude se abre una página y pegas el código de vuelta en la app.
 
-1. Entra a **hetzner.com/cloud**, crea una cuenta y verifícala (pide tarjeta y a veces un documento).
-2. En la consola: **Create Server**.
-   - **Location**: Ashburn o Hillsboro (Estados Unidos, lo más cercano a Ecuador).
-   - **Image**: **Ubuntu 24.04**.
-   - **Type**: uno con **4 GB de RAM o más** (8 GB si vas a tener varios agentes trabajando a la vez).
-   - **SSH key**: déjalo vacío. Así te llega la contraseña de `root` por correo.
-3. **Create & Buy**. Anota la **IP** del servidor (algo como `5.161.x.x`) y busca el correo con la contraseña.
+## Paso 2. Crear a Jorge y a Claudia
 
-## Paso 2. Entrar al servidor desde el celular
+En el servidor, crea cada agente describiéndolo, por ejemplo:
+*"Crea un agente llamado Jorge, mi asistente personal, que hable en español"*.
+Repite con Claudia. Ponles la foto que quieras.
 
-1. Instala **Termius** desde la Play Store.
-2. **Hosts › +**: en *Address* pon la IP, *Username* `root`, *Password* la del correo. Guarda y toca el host.
-3. La primera vez te pedirá cambiar la contraseña: escribe la actual y luego una nueva dos veces.
+## Paso 3. Instalar Jarvis
 
-## Paso 3. Instalar todo con un solo comando
+1. En Chrome abre **github.com/mikael496/jarvis-openbot/releases** y descarga **Jarvis.apk**.
+2. Ábrelo. Samsung pedirá permitir que Chrome instale apps: **Ajustes › permitir de esta fuente**. Si Play Protect avisa, toca **Instalar de todas formas** (es tu app, no está en la tienda).
+3. Abre **Jarvis**. En **1. Tu servidor** deja marcado **"Servidor de OpenBot"**.
+4. Escribe **tu nombre** y tu **contraseña hablada** (una frase de varias palabras, por ejemplo *"la luna es de queso"*) y toca **Guardar nombre y contraseña**.
 
-Pega esto en Termius y dale Enter:
+## Paso 4. Conectar cada agente con Jarvis
 
-```sh
-curl -fsSL https://github.com/mikael496/jarvis-openbot/releases/download/latest/install-jarvis.sh | sudo bash
-```
+Para **Jorge** (y luego igual para Claudia):
 
-El instalador te va a pedir, en este orden:
+1. En Jarvis escribe **Jorge** en *Nombre del agente* y toca **Copiar instrucciones para pegarle al agente**.
+2. Abre **OpenBot**, entra al chat de **Jorge**, **pega** el texto y envíalo. Jorge crea una routine llamada "Jarvis" y aparece una **tarjeta con el enlace del webhook**.
+3. En esa tarjeta toca **regenerar secreto** (el botón de las flechas) y **copia el secreto** (`whsec_…`). OpenBot lo muestra una sola vez.
+4. Copia también el **enlace** de la tarjeta (empieza con `https://`).
+5. Vuelve a Jarvis, pega el **enlace** y el **secreto** y toca **Agregar agente**.
 
-1. **Tu correo de OpenBot** y el **código** que te llega. Usa el mismo correo que vas a usar en la app del celular.
-2. **Un enlace de Tailscale**. Ábrelo en el celular (mantén presionado › abrir) e inicia sesión con Google. Es la cuenta que usarás también en la app de Tailscale.
-3. **Tu nombre**, para que los agentes sepan quién es el dueño.
-4. **Tu contraseña hablada**: una frase de varias palabras, por ejemplo *"la luna es de queso"*. Se guarda solo un hash, no la frase.
+El texto que copias trae un canal privado de respuestas con un nombre aleatorio. Por ahí Jorge le devuelve sus respuestas al celular. No lo compartas.
 
-Al final verás algo así. **Cópialo**, lo vas a pegar en la app:
+**Para que lea tus correos**: pídeselo a Jorge en OpenBot, por ejemplo *"Quiero que puedas leer mi Gmail.
+Guíame para darte acceso por IMAP con una contraseña de aplicación"*. Las contraseñas de aplicación
+se crean en *myaccount.google.com › Seguridad › Contraseñas de aplicaciones* (necesitas la verificación
+en 2 pasos activa).
 
-```
-   URL del puente:  http://100.101.102.103:8787
-   Token de la app: Xk3...
-```
+## Paso 5. Permisos y encender
 
-> Si el repositorio es privado, el comando `curl` no puede descargar el instalador. En ese caso,
-> descarga `install-jarvis.sh` desde GitHub en el celular, súbelo con **Termius › SFTP** a `/root`
-> y corre `sudo bash /root/install-jarvis.sh`.
+En Jarvis, de arriba hacia abajo:
 
-## Paso 4. OpenBot en el celular: crear a Jorge y a Claudia
+1. **Opciones**: (opcional) el **PIN del celular** para que pueda desbloquearlo. Queda cifrado solo en el teléfono. Toca **Guardar opciones**.
+2. **Micrófono y notificaciones** → Permitir.
+3. **Control del celular** → *Apps instaladas › Jarvis: control del celular* → Activar.
+4. **Mostrar la isla sobre otras apps** → Permitir.
+5. **Que la batería no la apague** → Permitir.
+6. **Permitir aparecer en pantalla bloqueada** → Activar.
+7. **Descargar modelo de voz** (40 MB, una sola vez, mejor con Wi-Fi).
+8. **Foto** de cada agente: de ahí sale el color de las barritas y del cursor.
+9. **Encender Jarvis**.
 
-1. Instala **OpenBot** desde la Play Store (de *nightly-labs*, paquete `run.openbot.mobile`).
-2. **Continue with email** con el mismo correo del paso 3. Aparecerá tu servidor: ábrelo.
-3. **Conecta tu IA**: la app te muestra el paso de *providers*. Elige Claude (o el que tengas) e inicia sesión. Para Claude se abre una página y pegas el código de vuelta en la app.
-4. **Crea los agentes**: describe lo que quieres, por ejemplo *"Crea un agente llamado Jorge, mi asistente personal, que hable en español"*. Repite para Claudia. Ponles la foto que quieras.
-5. En **cada agente**: **Ajustes del agente › Permissions › Local scripts = ON**. Sin esto, Jarvis no puede hablar con ese agente.
-6. **Server Settings › Agent defaults › Local scripts › Requests an hour**: súbelo a **120** o **300**. Por defecto son solo 30 mensajes por hora y por agente.
+En el A54, además: **Ajustes › Batería › Límites de uso en segundo plano › Aplicaciones que nunca
+entran en suspensión** › agrega **Jarvis**. Si no, One UI le quita el micrófono al rato.
 
-Si algún ajuste no aparece en la app de Android, entra a **openbot.run/app** desde Chrome con el
-mismo correo: es la misma app, en versión web.
-
-**Para que lea tus correos**: pídeselo a Jorge desde OpenBot, por ejemplo *"Quiero que puedas leer mi
-Gmail. Guíame para darte acceso por IMAP con una contraseña de aplicación"*. Las contraseñas de
-aplicación de Google se crean en *myaccount.google.com › Seguridad › Contraseñas de aplicaciones*
-(hay que tener la verificación en 2 pasos activa).
-
-## Paso 5. Tailscale en el celular
-
-1. Instala **Tailscale** desde la Play Store.
-2. Inicia sesión con la **misma cuenta** del paso 3 y actívalo. Deberías ver tu servidor en la lista.
-
-Tailscale tiene que estar encendido para que Jarvis llegue al servidor. Consume muy poca batería.
-
-## Paso 6. Instalar Jarvis
-
-1. En Chrome, abre **github.com/mikael496/jarvis-openbot/releases** y descarga **Jarvis.apk**.
-2. Ábrelo. Samsung te pedirá permitir que Chrome instale apps: **Ajustes › permitir de esta fuente**. Si Play Protect avisa, toca **Instalar de todas formas** (es tu propia app, no está en la tienda).
-3. Abre **Jarvis** y sigue la pantalla, de arriba hacia abajo:
-   1. Pega la **URL del puente** y el **token** → **Guardar y probar conexión**. Deben aparecer Jorge y Claudia.
-   2. (Opcional) El **PIN del celular**, si quieres que pueda desbloquearlo. Queda cifrado solo en el teléfono.
-   3. **Micrófono y notificaciones** → Permitir.
-   4. **Control del celular** → *Apps instaladas › Jarvis: control del celular* → Activar.
-   5. **Mostrar la isla sobre otras apps** → Permitir.
-   6. **Que la batería no la apague** → Permitir.
-   7. **Permitir aparecer en pantalla bloqueada** → Activar.
-   8. **Descargar modelo de voz** (40 MB, una sola vez, mejor con Wi-Fi).
-   9. **Foto** de cada agente: de ahí sale el color de las barritas y del cursor.
-   10. **Encender Jarvis**.
-4. Importante en el A54: **Ajustes › Batería › Límites de uso en segundo plano › Aplicaciones que nunca entran en suspensión** › agrega **Jarvis** y **Tailscale**. Si no, One UI les quita el micrófono o la conexión al rato.
-
-## Paso 7. Probar
+## Paso 6. Probar
 
 1. Di **"oye Jorge"**. Arriba aparece la isla con su foto.
-2. Te pregunta la contraseña: dila. Si la dices mal, quedas en **modo visitante**.
+2. Te pide la contraseña. Si la dices mal, entras en **modo visitante**: puedes conversar, pero no toca el celular ni da datos tuyos.
 3. Pide algo: *"abre WhatsApp"*, *"abre el chat de mamá"*, *"¿qué correos tengo hoy?"*, *"recuerda que mañana tengo dentista"*.
 4. Di **"gracias"** para cerrar. Tocar la isla la expande y mantenerla presionada la cierra.
 
-La contraseña dura 15 minutos. Después de eso te la vuelve a pedir.
+**Ojo con la primera vez del día:** el servidor de OpenBot se duerme tras unos 15 minutos sin uso. Al
+llamarlo, Jarvis lo despierta solo (la isla dice *"Despertando a Jorge…"*), pero esa primera
+respuesta puede tardar de 1 a 3 minutos. Las siguientes son rápidas.
 
 ---
 
@@ -114,18 +88,30 @@ La contraseña dura 15 minutos. Después de eso te la vuelve a pedir.
 
 | Síntoma | Solución |
 | --- | --- |
-| "No pude conectar con el servidor" | Tailscale apagado en el celular, o el puente caído. En Termius: `systemctl status jarvis-bridge`. |
-| Conecta, pero no salen agentes | Falta **Local scripts = ON** en el agente (paso 4.5). |
-| "Llegué al límite de mensajes por hora" | Sube *Requests an hour* (paso 4.6). |
-| No reacciona a "oye Jorge" | ¿Descargaste el modelo de voz? ¿Jarvis está en "nunca entran en suspensión"? Prueba con el botón **Probar ahora**. |
-| Abre la isla pero no toca nada | Activa **Control del celular** (Accesibilidad). Samsung a veces la apaga después de actualizar la app. |
-| Ver qué pasa en el servidor | `journalctl -u jarvis-bridge -f` |
-| Reinstalar o cambiar la contraseña | Vuelve a correr el comando del paso 3. Para la contraseña: `cd /opt/jarvis/bridge && sudo -u openbot node server.mjs set-passphrase` |
+| "La firma no coincide" | El secreto no es el último que generaste. Regenéralo en la tarjeta de la routine y pégalo de nuevo (quita al agente y vuelve a agregarlo). |
+| "El enlace del webhook ya no existe" | Se borró o se cambió la routine. Copia el enlace nuevo. |
+| "No respondió a tiempo" | Abre el chat de Jorge en OpenBot y mira el historial de la routine "Jarvis". Revisa que haya usado el comando `curl` del final de las instrucciones. |
+| Se queda en "Despertando…" | El servidor está apagado o sin plan activo. Ábrelo una vez en la app de OpenBot. |
+| No reacciona a "oye Jorge" | ¿Descargaste el modelo de voz? ¿Jarvis está en "nunca entran en suspensión"? Prueba con **Probar ahora**. |
+| Abre la isla pero no toca nada | Activa **Control del celular** (Accesibilidad). Samsung a veces lo apaga al actualizar la app. |
 
 ## Seguridad, en corto
 
 - Quien te escuche decir la contraseña puede repetirla. No la digas en público, y no guardes el PIN si te preocupa.
-- El PIN nunca sale del celular. El servidor solo guarda un hash de la contraseña hablada.
-- El puente solo es accesible por Tailscale, no desde internet.
-- Los agentes de OpenBot tienen acceso total al servidor: no guardes ahí nada que no quieras que vean.
+- La contraseña y el PIN se guardan cifrados solo en el celular.
+- Las respuestas pasan por **ntfy.sh**, un servicio público de notificaciones, en un canal con nombre aleatorio. El celular solo acepta respuestas que traen el código del pedido que acaba de enviar. Aun así, el texto de las respuestas pasa por ese servicio: no le pidas a Jarvis que te lea en voz alta cosas muy privadas.
+- Los agentes de OpenBot tienen acceso total a su servidor.
 - OpenBot tiene licencia no comercial: para uso personal está bien, para venderlo no.
+
+---
+
+## Alternativa: VPS propio
+
+Si prefieres tu propio servidor (por ejemplo, para que no se duerma), en Jarvis marca **"VPS propio
+con el puente Jarvis"** y en el servidor (Ubuntu 24.04) corre:
+
+```sh
+curl -fsSL https://github.com/mikael496/jarvis-openbot/releases/download/latest/install-jarvis.sh | sudo bash
+```
+
+Instala OpenBot, el puente y Tailscale, y al final te da la URL y el token para la app. Más detalles en el [README](README.md).

@@ -20,6 +20,11 @@ blancas cuando hablas tú, y el color cambia en 20 frames. Cuando el agente toca
                                             └──────────────────────────────┘
 ```
 
+## Dos formas de usarlo
+
+- **Servidor de OpenBot** (el que se compra dentro de OpenBot, recomendado): la app habla con cada agente por una routine con webhook, y el agente responde por un canal privado de ntfy. No hay que instalar nada en el servidor. Ver [GUIA.md](GUIA.md).
+- **VPS propio**: el puente `bridge/` corre junto a OpenBot (instalador `install-jarvis.sh`) y la app se conecta por Tailscale. Es lo que describe el resto de este archivo.
+
 ## Qué hace
 
 | Pides | Qué pasa |
