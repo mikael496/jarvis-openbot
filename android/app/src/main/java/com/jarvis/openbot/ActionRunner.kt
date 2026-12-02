@@ -42,7 +42,7 @@ object ActionRunner {
                     }
                     if (screen.isEmpty() || !Session.valid()) break
                     overlay.status("Pensando…")
-                    val r = Prefs.client(ctx).askAndWait(
+                    val r = Backend.get(ctx).askAndWait(
                         agent, "Aquí está el resultado de tus acciones. Continúa con la tarea.", screen.toString()
                     )
                     overlay.speaking(r.optString("speech"))

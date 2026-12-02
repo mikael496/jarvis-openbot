@@ -74,8 +74,9 @@ class WakeService : Service() {
             return
         }
         // Lista de agentes: del servidor si se puede, si no la última guardada
-        val agentList = runCatching { Prefs.client(this).agents().also { Prefs.saveAgents(this, it) } }
-            .getOrElse { Prefs.agents(this) }
+        val agentList = if (Prefs.mode(this) == Prefs.MODE_DIRECT) Prefs.agents(this)
+            else runCatching { Prefs.client(this).agents().also { Prefs.saveAgents(this, it) } }
+                .getOrElse { Prefs.agents(this) }
         if (agentList.isEmpty()) {
             startInForeground("No hay agentes: revisa la conexión en la app")
             return

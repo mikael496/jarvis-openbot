@@ -17,6 +17,8 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +34,16 @@ class MainActivity : Activity() {
     private lateinit var agentsBox: LinearLayout
     private var pickingFor: String? = null
     private val d by lazy { resources.displayMetrics.density }
+    private val pinField by lazy {
+        input("PIN del celular (opcional, solo se guarda aquí, cifrado)", Prefs.pin(this), secret = true, number = true)
+    }
+    private val prefix by lazy {
+        CheckBox(this).apply {
+            text = "Exigir \"oye/hey\" antes del nombre (menos falsas alarmas)"
+            setTextColor(Color.WHITE)
+            isChecked = Prefs.requirePrefix(this@MainActivity)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,20 +57,95 @@ class MainActivity : Activity() {
         col.addView(title("Jarvis para OpenBot", 26f))
         col.addView(text("Di \"oye\" + el nombre de un agente (por ejemplo \"oye Jorge\") y te responde ese agente."))
 
-        col.addView(title("1. Servidor", 18f))
+        // ---------- 1. Servidor ----------
+        col.addView(title("1. Tu servidor", 18f))
+        val directBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val bridgeBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val modeGroup = RadioGroup(this)
+        val rDirect = RadioButton(this).apply {
+            id = View.generateViewId(); text = "Servidor de OpenBot (el que compras en la app de OpenBot)"; setTextColor(Color.WHITE)
+        }
+        val rBridge = RadioButton(this).apply {
+            id = View.generateViewId(); text = "VPS propio con el puente Jarvis"; setTextColor(Color.WHITE)
+        }
+        modeGroup.addView(rDirect); modeGroup.addView(rBridge)
+        col.addView(modeGroup)
+        col.addView(directBox); col.addView(bridgeBox)
+        fun showMode() {
+            val direct = Prefs.mode(this) == Prefs.MODE_DIRECT
+            directBox.visibility = if (direct) View.VISIBLE else View.GONE
+            bridgeBox.visibility = if (direct) View.GONE else View.VISIBLE
+            if (::agentsBox.isInitialized) renderAgents(Prefs.agents(this))
+        }
+        if (Prefs.mode(this) == Prefs.MODE_DIRECT) rDirect.isChecked = true else rBridge.isChecked = true
+        modeGroup.setOnCheckedChangeListener { _, checked ->
+            Prefs.setMode(this, if (checked == rDirect.id) Prefs.MODE_DIRECT else Prefs.MODE_BRIDGE)
+            showMode()
+        }
+
+        // --- modo directo ---
+        val owner = input("Tu nombre (para que el agente sepa quién es el dueño)", Prefs.ownerName(this))
+        val pass = input(
+            if (Prefs.hasPassphrase(this)) "Contraseña hablada: configurada ✓ (escribe otra para cambiarla)"
+            else "Contraseña hablada (ej. la luna es de queso)", "", secret = true
+        )
+        directBox.addView(owner); directBox.addView(pass)
+        directBox.addView(button("Guardar nombre y contraseña") {
+            Prefs.setOwnerName(this, owner.text.toString())
+            val p = pass.text.toString()
+            if (p.isNotBlank()) {
+                if (norm(p).length < 6) { say("La contraseña es muy corta: usa una frase de varias palabras."); return@button }
+                Prefs.setPassphrase(this, p); pass.setText("")
+                pass.hint = "Contraseña hablada: configurada ✓ (escribe otra para cambiarla)"
+            }
+            say("Guardado.")
+        })
+        directBox.addView(text("Canal privado de respuestas (no lo compartas):\n${Prefs.ntfyUrl(this)}").apply {
+            setTextIsSelectable(true); setPadding(0, (8 * d).toInt(), 0, (8 * d).toInt())
+        })
+        directBox.addView(text("Agregar un agente: en OpenBot, abre el chat del agente y pega las instrucciones (botón de abajo). " +
+            "Él crea la routine y te muestra el enlace; en la tarjeta toca regenerar para ver el secreto. Pega ambos aquí."))
+        val newName = input("Nombre del agente (ej. Jorge)", "")
+        directBox.addView(newName)
+        directBox.addView(button("Copiar instrucciones para pegarle al agente") {
+            val n = newName.text.toString().trim().ifBlank { "tu agente" }
+            copy(setupMessage(n))
+            say("Copiado. Pégalo en el chat de $n en OpenBot.")
+        })
+        val newUrl = input("Enlace del webhook (https://…)", "")
+        val newSecret = input("Secreto del webhook (whsec_…)", "", secret = true)
+        directBox.addView(newUrl); directBox.addView(newSecret)
+        directBox.addView(button("Agregar agente") {
+            val n = newName.text.toString().trim()
+            val u = newUrl.text.toString().trim()
+            val sec = newSecret.text.toString().trim()
+            if (n.isBlank() || !u.startsWith("https://") || sec.isBlank()) {
+                say("Falta el nombre, el enlace (https://…) o el secreto."); return@button
+            }
+            val list = Prefs.directAgents(this).filter { norm(it.name) != norm(n) } + DirectAgent(n, u, sec)
+            Prefs.saveDirectAgents(this, list)
+            newName.setText(""); newUrl.setText(""); newSecret.setText("")
+            renderAgents(Prefs.agents(this))
+            say("$n agregado. Di \"oye ${wakeName(n)}\".")
+        })
+
+        // --- modo VPS ---
         val server = input("URL del puente (ej. http://100.x.y.z:8787)", Prefs.serverUrl(this))
         val token = input("Token de la app", Prefs.appToken(this), secret = true)
-        val pin = input("PIN del celular (opcional, solo se guarda aquí, cifrado)", Prefs.pin(this), secret = true, number = true)
-        val prefix = CheckBox(this).apply {
-            text = "Exigir \"oye/hey\" antes del nombre (menos falsas alarmas)"
-            setTextColor(Color.WHITE)
-            isChecked = Prefs.requirePrefix(this@MainActivity)
-        }
-        listOf(server, token, pin, prefix).forEach(col::addView)
-        col.addView(button("Guardar y probar conexión") {
-            Prefs.save(this, server.text.toString(), token.text.toString(), pin.text.toString(), prefix.isChecked)
+        bridgeBox.addView(server); bridgeBox.addView(token)
+        bridgeBox.addView(button("Guardar y probar conexión") {
+            Prefs.save(this, server.text.toString(), token.text.toString(), pinField.text.toString(), prefix.isChecked)
             refreshAgents()
         })
+
+        // ---------- Opciones ----------
+        col.addView(title("Opciones", 18f))
+        col.addView(pinField); col.addView(prefix)
+        col.addView(button("Guardar opciones") {
+            Prefs.save(this, Prefs.serverUrl(this), Prefs.appToken(this), pinField.text.toString(), prefix.isChecked)
+            say("Opciones guardadas.")
+        })
+        showMode()
 
         col.addView(title("2. Permisos", 18f))
         col.addView(button("Micrófono y notificaciones") {
@@ -113,6 +200,20 @@ class MainActivity : Activity() {
         col.addView(status)
 
         renderAgents(Prefs.agents(this))
+
+    }
+
+    private fun setupMessage(agent: String): String {
+        val owner = Prefs.ownerName(this).ifBlank { "mi dueño" }
+        return "Crea para ti una routine llamada \"Jarvis\" con disparador Webhook (sin tipo de evento ni filtros), " +
+            "usando openbot.create_webhook_routine, con exactamente estas instrucciones:\n\n" +
+            DirectBackend.routineInstructions(agent, owner, Prefs.ntfyUrl(this)) +
+            "\n\nCuando la crees, muéstrame el enlace del webhook."
+    }
+
+    private fun copy(text: String) {
+        val cm = getSystemService(android.content.ClipboardManager::class.java)
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Jarvis", text))
     }
 
     private fun refreshAgents() {
@@ -132,7 +233,7 @@ class MainActivity : Activity() {
 
     private fun renderAgents(list: List<String>) {
         agentsBox.removeAllViews()
-        if (list.isEmpty()) { agentsBox.addView(text("(prueba la conexión para ver tus agentes)")); return }
+        if (list.isEmpty()) { agentsBox.addView(text("(todavía no hay agentes: agrégalos en el paso 1)")); return }
         for (a in list) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -159,6 +260,13 @@ class MainActivity : Activity() {
                 }
             }
             row.addView(img); row.addView(label); row.addView(pick)
+            if (Prefs.mode(this) == Prefs.MODE_DIRECT) row.addView(Button(this).apply {
+                text = "Quitar"
+                setOnClickListener {
+                    Prefs.saveDirectAgents(this@MainActivity, Prefs.directAgents(this@MainActivity).filter { it.name != a })
+                    renderAgents(Prefs.agents(this@MainActivity))
+                }
+            })
             agentsBox.addView(row)
         }
     }

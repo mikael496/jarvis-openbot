@@ -85,17 +85,13 @@ class AssistantActivity : Activity() {
     }
 
     private suspend fun conversation() {
-        val client = Prefs.client(this)
+        val client = Backend.get(this)
         try {
             if (!Session.valid()) {
                 say("Hola, soy $agent. ¿Cuál es la contraseña?")
                 val pass = listen().orEmpty()
                 island.subtitle = "Verificando…"
-                val r = client.auth(pass)
-                Session.id = r.getString("session")
-                Session.mode = r.getString("mode")
-                Session.expiresAt = r.getLong("expiresAt")
-                say(r.optString("speech"))
+                say(client.auth(pass))
                 if (Session.mode == "owner") say("¿Qué necesitas?") else say("¿En qué te ayudo?")
             } else {
                 say(if (Session.isOwner) "Dime." else "Dime, visitante.")

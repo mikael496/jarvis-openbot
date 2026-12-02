@@ -41,7 +41,63 @@ object Prefs {
             .apply()
     }
 
-    fun agents(ctx: Context): List<String> {
+    // ---------- modo ----------
+    const val MODE_DIRECT = "direct"   // servidor comprado en OpenBot (webhooks + ntfy)
+    const val MODE_BRIDGE = "bridge"   // VPS propio con Jarvis Bridge
+    fun mode(ctx: Context) = p(ctx).getString("mode", MODE_DIRECT)!!
+    fun setMode(ctx: Context, m: String) = p(ctx).edit().putString("mode", m).apply()
+
+    fun ownerName(ctx: Context) = p(ctx).getString("owner", "")!!
+    fun setOwnerName(ctx: Context, n: String) = p(ctx).edit().putString("owner", n.trim()).apply()
+
+    // ---------- canal de respuestas (ntfy) ----------
+    fun ntfyServer(ctx: Context) = p(ctx).getString("ntfyServer", "https://ntfy.sh")!!.trimEnd('/')
+    fun setNtfyServer(ctx: Context, s: String) =
+        p(ctx).edit().putString("ntfyServer", s.trim().ifBlank { "https://ntfy.sh" }).apply()
+    fun ntfyTopic(ctx: Context): String {
+        p(ctx).getString("ntfyTopic", null)?.let { return it }
+        val abc = "abcdefghijkmnopqrstuvwxyz23456789"
+        val rnd = java.security.SecureRandom()
+        val t = "jarvis-" + (1..26).map { abc[rnd.nextInt(abc.length)] }.joinToString("")
+        p(ctx).edit().putString("ntfyTopic", t).apply()
+        return t
+    }
+    fun ntfyUrl(ctx: Context) = "${ntfyServer(ctx)}/${ntfyTopic(ctx)}"
+
+    // ---------- contraseña hablada local ----------
+    fun hasPassphrase(ctx: Context) = p(ctx).getString("passHash", "")!!.isNotBlank()
+    fun setPassphrase(ctx: Context, phrase: String) = p(ctx).edit().putString("passHash", PassHash.make(phrase)).apply()
+    fun checkPassphrase(ctx: Context, phrase: String) = PassHash.check(phrase, p(ctx).getString("passHash", "")!!)
+    fun lockedOut(ctx: Context): Boolean {
+        val since = System.currentTimeMillis() - 10 * 60_000
+        return (p(ctx).getStringSet("wrong", emptySet())!!).count { it.toLong() > since } >= 5
+    }
+    fun noteWrongPassphrase(ctx: Context) {
+        val since = System.currentTimeMillis() - 10 * 60_000
+        val set = p(ctx).getStringSet("wrong", emptySet())!!.filter { it.toLong() > since }.toMutableSet()
+        set += System.currentTimeMillis().toString()
+        p(ctx).edit().putStringSet("wrong", set).apply()
+    }
+
+    // ---------- agentes del modo directo ----------
+    fun directAgents(ctx: Context): List<DirectAgent> {
+        val arr = JSONArray(p(ctx).getString("directAgents", "[]")!!)
+        return (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            DirectAgent(o.getString("name"), o.getString("url"), o.getString("secret"))
+        }
+    }
+    fun saveDirectAgents(ctx: Context, list: List<DirectAgent>) {
+        val arr = JSONArray()
+        list.forEach { arr.put(org.json.JSONObject().put("name", it.name).put("url", it.url).put("secret", it.secret)) }
+        p(ctx).edit().putString("directAgents", arr.toString()).apply()
+    }
+
+    /** Nombres de agentes según el modo. */
+    fun agents(ctx: Context): List<String> =
+        if (mode(ctx) == MODE_DIRECT) directAgents(ctx).map { it.name } else bridgeAgents(ctx)
+
+    fun bridgeAgents(ctx: Context): List<String> {
         val raw = p(ctx).getString("agents", "[]")!!
         val arr = JSONArray(raw)
         return (0 until arr.length()).map { arr.getString(it) }
