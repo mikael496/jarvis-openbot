@@ -104,6 +104,7 @@ Con Android Studio: abre la carpeta `android/` y dale a *Run*.
 
 ## Para desarrolladores
 
+- Guía paso a paso solo con el celular: [GUIA.md](GUIA.md). Instalador del servidor: `install-jarvis.sh` (se genera con `node scripts/make-installer.mjs`).
 - `bridge/server.mjs`: sin dependencias. Rutas: `GET /agents`, `POST /auth`, `POST /ask`,
   `POST /result`, `POST /new-chat`. Pruebas: `cd bridge && npm test`.
 - El agente recibe en cada mensaje la lista de acciones del celular y responde con un bloque

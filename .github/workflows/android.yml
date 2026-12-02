@@ -2,7 +2,11 @@ name: Compilar APK
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   apk:
@@ -19,10 +23,23 @@ jobs:
       - name: Compilar
         working-directory: android
         run: gradle :app:assembleDebug --no-daemon
+      - name: Renombrar
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Jarvis.apk
       - uses: actions/upload-artifact@v4
         with:
           name: jarvis-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: Jarvis.apk
+      # Publica el APK como "Release" para descargarlo directo desde el celular
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Jarvis (última versión)
+          body: Descarga Jarvis.apk en tu celular e instálalo. install-jarvis.sh es el instalador del servidor.
+          prerelease: false
+          make_latest: true
+          files: |
+            Jarvis.apk
+            install-jarvis.sh
 
   bridge-tests:
     runs-on: ubuntu-latest
