@@ -1,6 +1,6 @@
 # Jarvis para OpenBot
 
-Di **"oye Jorge"** o **"hey Claudia"** y te contesta ese agente de OpenBot, que corre en tu servidor.
+Di **"oye Jarvis"** y te contesta tu agente de OpenBot, que corre en tu servidor.
 Arriba de la pantalla aparece una **isla** (como la Dynamic Island del iPhone, alrededor de la cámara
 del Galaxy A54) con la **foto del agente** y **barritas**: del color de la foto cuando habla el agente,
 blancas cuando hablas tú, y el color cambia en 20 frames. Cuando el agente toca el celular, ves su
@@ -9,14 +9,14 @@ blancas cuando hablas tú, y el color cambia en 20 frames. Cuando el agente toca
 ```
  Celular (app Jarvis)                         Servidor pagado (VPS)
  ┌──────────────────────────┐   Tailscale   ┌──────────────────────────────┐
- │ "oye Jorge" (offline)    │  (cifrado)    │ Jarvis Bridge  :8787         │
+ │ "oye Jarvis" (offline)    │  (cifrado)    │ Jarvis Bridge  :8787         │
  │ contraseña hablada  ─────┼──────────────▶│  · revisa contraseña         │
  │ isla + barritas + cursor │               │  · modo dueño / visitante    │
- │ Accesibilidad: toca,     │◀──────────────┼─ · manda a "Jorge"           │
+ │ Accesibilidad: toca,     │◀──────────────┼─ · manda a "Jarvis"           │
  │ abre apps, WhatsApp…     │  respuesta +  │        │ 127.0.0.1           │
  │ PIN cifrado (Keystore)   │  acciones     │        ▼                     │
  └──────────────────────────┘               │ OpenBot (Local scripts API)  │
-                                            │  Jorge · Claudia · …         │
+                                            │  Jarvis · …                 │
                                             └──────────────────────────────┘
 ```
 
@@ -29,7 +29,7 @@ blancas cuando hablas tú, y el color cambia en 20 frames. Cuando el agente toca
 
 | Pides | Qué pasa |
 | --- | --- |
-| "oye Jorge" | Lo detecta un reconocedor de voz **offline** (Vosk) limitado a los nombres de tus agentes. El audio no sale del celular. |
+| "oye Jarvis" | Lo detecta un reconocedor de voz **offline** (Vosk) limitado a los nombres de tus agentes. El audio no sale del celular. |
 | Primera vez (o cada 15 min) | "¿Cuál es la contraseña?" Si es correcta: **modo dueño**. Si no: **modo visitante** (conversa, pero no lee correos, no revela memorias, no toca el celular). 5 errores = 10 min solo visitante. |
 | "lee mis correos de hoy" | El agente lo hace en el servidor (con el Gmail/IMAP que tenga configurado en OpenBot) y te lo lee. |
 | "abre el chat de mamá en WhatsApp" | El agente responde con acciones y la app las ejecuta: abre WhatsApp, busca "Mamá", entra. Solo **envía** si lo pides explícitamente. |
@@ -51,8 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/nightly-labs/openbot/main/scripts/i
 sudo openbot login
 ```
 
-Desde la app de OpenBot (escritorio o openbot.run/app) conecta el servidor, crea a **Jorge** y a
-**Claudia** y, en cada uno: **Ajustes del agente › Permissions › Local scripts = ON**.
+Desde la app de OpenBot (escritorio o openbot.run/app) conecta el servidor, crea un agente llamado **Jarvis** y, en él: **Ajustes del agente › Permissions › Local scripts = ON**.
 Sube el límite en **Server Settings › Agent defaults › Local scripts › Requests an hour** (por
 defecto son 30 mensajes por hora y por agente).
 

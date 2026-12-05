@@ -46,9 +46,15 @@ object Avatars {
         cache.remove(wakeName(agent))
     }
 
+    fun saveBitmap(ctx: Context, agent: String, b: Bitmap) {
+        val f = file(ctx, agent)
+        f.parentFile?.mkdirs()
+        f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        cache.remove(wakeName(agent))
+    }
+
     private fun placeholder(agent: String): Bitmap {
-        val hue = (abs(agent.hashCode()) % 360).toFloat()
-        val color = Color.HSVToColor(floatArrayOf(hue, 0.65f, 0.95f))
+        val color = Color.rgb(14, 60, 90) // azul oscuro neutro hasta que pongas su foto
         val b = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
         val c = Canvas(b)
         c.drawColor(color)

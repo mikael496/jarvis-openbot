@@ -47,6 +47,12 @@ object Prefs {
     fun mode(ctx: Context) = p(ctx).getString("mode", MODE_DIRECT)!!
     fun setMode(ctx: Context, m: String) = p(ctx).edit().putString("mode", m).apply()
 
+    // ---------- primer arranque / encendido ----------
+    fun setupDone(ctx: Context) = p(ctx).getBoolean("setupDone", false)
+    fun setSetupDone(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("setupDone", v).apply()
+    fun enabled(ctx: Context) = p(ctx).getBoolean("enabled", true)
+    fun setEnabled(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("enabled", v).apply()
+
     fun ownerName(ctx: Context) = p(ctx).getString("owner", "")!!
     fun setOwnerName(ctx: Context, n: String) = p(ctx).edit().putString("owner", n.trim()).apply()
 

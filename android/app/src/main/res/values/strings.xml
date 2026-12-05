@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="a11y_description">Permite que tus agentes de OpenBot (por ejemplo Jorge o Claudia) abran apps, toquen la pantalla, escriban y lean lo que hay en pantalla cuando se lo pides por voz. Solo actúa en modo dueño (después de la contraseña).</string>
+    <string name="a11y_description">Permite que tus agentes de OpenBot abran apps, toquen la pantalla, escriban y lean lo que hay en pantalla cuando se lo pides por voz. Solo actúa en modo dueño (después de la contraseña).</string>
 </resources>
