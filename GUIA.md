@@ -32,14 +32,15 @@ ninguno, crea uno (por ejemplo escribiendo *"Crea un agente llamado Jarvis, mi a
 ## Paso 3. Instalar la app y dejar que Jarvis te guíe
 
 1. En Chrome abre **github.com/mikael496/jarvis-openbot/releases** y descarga **Jarvis.apk**.
-2. Ábrelo. Samsung pedirá permitir que Chrome instale apps: **Ajustes › permitir de esta fuente**. Si Play Protect avisa, toca **Instalar de todas formas**.
-3. Abre **Jarvis** y toca **Empezar**. Desde ahí **Jarvis te habla y te pregunta**, una cosa por pantalla:
+2. **Si ya tenías Jarvis instalado de antes del 5 de diciembre, desinstálalo primero** (mantén presionado el ícono › Desinstalar). Es una sola vez: desde ahora las versiones nuevas se instalan encima.
+3. Ábrelo. Samsung pedirá permitir que Chrome instale apps: **Ajustes › permitir de esta fuente**. Si Play Protect avisa, toca **Instalar de todas formas**.
+4. Abre **Jarvis** y toca **Empezar**. Desde ahí **Jarvis te habla y te pregunta**, una cosa por pantalla:
    - **¿Cómo te llamas?** Respóndele en voz alta.
    - **Tu frase secreta** (varias palabras, por ejemplo *"la luna es de queso"*). La dices dos veces.
    - **Permisos**: toca *Dar permisos* y Jarvis te lleva a cada uno. Activa el interruptor y regresa.
    - **¿Cómo se llama tu agente?** Dile el nombre del que ya tienes.
    - **Conectar tu agente**: Jarvis copia un mensaje solo. Toca *Abrir OpenBot*, entra al chat de tu agente y **pégalo**. Él crea una routine y aparece una tarjeta con un **enlace**. Cópialo. En la tarjeta toca **regenerar secreto** y copia el **secreto** (`whsec_…`). Vuelve a la app: **los lee sola** del portapapeles.
-4. Mientras tanto Jarvis descarga su "oído" (40 MB, una sola vez) y al final dice **"Todo listo"**.
+5. Mientras tanto Jarvis descarga su "oído" (40 MB, una sola vez) y al final dice **"Todo listo"**.
 
 Siempre puedes tocar **🎤** para repetir o **Prefiero escribir** si no quieres hablar.
 
