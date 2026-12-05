@@ -62,7 +62,7 @@ class DirectBackend(private val ctx: Context) : Backend {
 
     override suspend fun auth(passphrase: String): String {
         val now = System.currentTimeMillis()
-        val minutes = 15
+        val minutes = 12 * 60 // después de la contraseña, no la vuelve a pedir en 12 horas
         val ok = when {
             !Prefs.hasPassphrase(ctx) -> true
             Prefs.lockedOut(ctx) -> false
@@ -73,9 +73,9 @@ class DirectBackend(private val ctx: Context) : Backend {
         Session.mode = if (ok) "owner" else "guest"
         return when {
             !Prefs.hasPassphrase(ctx) -> "No hay contraseña configurada. Entras como dueño."
-            ok -> "Contraseña correcta. Bienvenido."
+            ok -> "Correcto."
             Prefs.lockedOut(ctx) -> "Demasiados intentos. Modo visitante."
-            else -> { Prefs.noteWrongPassphrase(ctx); "Contraseña incorrecta. Te atiendo en modo visitante." }
+            else -> { Prefs.noteWrongPassphrase(ctx); "Contraseña incorrecta, modo visitante." }
         }
     }
 

@@ -18,7 +18,7 @@ class Listener(private val activity: Activity) {
     suspend fun listen(onLevel: (Float) -> Unit = {}, onPartial: (String) -> Unit = {}): String? =
         suspendCancellableCoroutine { cont ->
             if (!SpeechRecognizer.isRecognitionAvailable(activity)) { cont.resume(null); return@suspendCancellableCoroutine }
-            val r = sr ?: SpeechRecognizer.createSpeechRecognizer(activity).also { sr = it }
+            val r = sr ?: Recog.create(activity).also { sr = it }
             r.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {}
                 override fun onBeginningOfSpeech() {}
@@ -35,13 +35,7 @@ class Listener(private val activity: Activity) {
                 }
                 override fun onEvent(eventType: Int, params: Bundle?) {}
             })
-            val lang = if (Locale.getDefault().language == "es") Locale.getDefault().toLanguageTag() else "es-ES"
-            r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            })
+            r.startListening(Recog.intent(activity))
             cont.invokeOnCancellation { runCatching { r.cancel() } }
         }
 

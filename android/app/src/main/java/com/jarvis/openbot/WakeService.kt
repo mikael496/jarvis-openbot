@@ -83,16 +83,19 @@ class WakeService : Service() {
         }
         names = agentList.associateBy { wakeName(it) }
 
+        // Además de "oye <nombre>", palabras comunes que "absorben" la conversación normal:
+        // así la charla de alrededor no se confunde con el nombre del agente.
         val grammar = JSONArray()
         for (n in names.keys) {
             PREFIXES.forEach { p -> grammar.put("$p $n") }
-            grammar.put(n)
+            if (!Prefs.requirePrefix(this)) grammar.put(n)
         }
+        FILLER.filter { it !in names.keys }.forEach { grammar.put(it) }
         grammar.put("[unk]")
 
         try {
             val m = model ?: withContext(Dispatchers.IO) { Model(dir.absolutePath) }.also { model = it }
-            val rec = Recognizer(m, 16000f, grammar.toString())
+            val rec = Recognizer(m, 16000f, grammar.toString()).apply { setWords(true) }
             speech = SpeechService(rec, 16000f).also { it.startListening(listener) }
             startInForeground("Di: " + agentList.joinToString(" · ") { "oye ${wakeName(it)}" })
         } catch (e: Exception) {
@@ -110,12 +113,19 @@ class WakeService : Service() {
     }
 
     private fun check(hypothesis: String?) {
-        val text = runCatching { JSONObject(hypothesis ?: "{}").optString("text") }.getOrDefault("")
+        val json = runCatching { JSONObject(hypothesis ?: "{}") }.getOrNull() ?: return
+        val text = json.optString("text")
         if (text.isBlank() || text == "[unk]") return
-        val words = norm(text).split(" ")
-        val hit = words.firstNotNullOfOrNull { names[it] } ?: return
-        val hasPrefix = words.any { it in PREFIXES }
+        // Solo si la frase completa fue "oye <nombre>" (nada antes ni después) y con buena confianza
+        val res = json.optJSONArray("result") ?: return
+        val words = (0 until res.length()).map { res.getJSONObject(it) }
+        val idx = words.indexOfFirst { names.containsKey(norm(it.optString("word"))) }
+        if (idx < 0) return
+        val hit = names[norm(words[idx].optString("word"))] ?: return
+        val hasPrefix = idx == 1 && norm(words[0].optString("word")) in PREFIXES
         if (Prefs.requirePrefix(this) && !hasPrefix) return
+        if (words.size > idx + 1 || words.size > 2) return
+        if (words.any { it.optDouble("conf", 0.0) < MIN_CONF }) return
         Log.i(TAG, "Wake: $text -> $hit")
         stopListening() // suelta el micrófono para la conversación
         launchIsland(this, hit)
@@ -143,6 +153,14 @@ class WakeService : Service() {
         const val ACTION_PAUSE = "pause"
         const val ACTION_STOP = "stop"
         val PREFIXES = listOf("oye", "hey", "ey", "ok", "hola")
+        private const val MIN_CONF = 0.92
+        private val FILLER = listOf(
+            "que", "si", "no", "de", "la", "el", "los", "las", "y", "a", "en", "es", "un", "una", "por", "para",
+            "con", "pero", "bueno", "vale", "pues", "ya", "eso", "esto", "este", "como", "cuando", "donde",
+            "quien", "muy", "mas", "bien", "mal", "hoy", "ahora", "aqui", "mira", "dime", "oiga", "o", "yo",
+            "tu", "mi", "me", "te", "se", "lo", "le", "nos", "hay", "fue", "va", "voy", "vamos", "tengo",
+            "quiero", "puedo", "hacer", "casa", "gracias", "chao", "hola que tal", "ok",
+        )
         @Volatile private var instance: WakeService? = null
 
         /**

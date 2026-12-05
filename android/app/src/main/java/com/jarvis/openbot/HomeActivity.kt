@@ -169,9 +169,8 @@ class HomeActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         val uri = data?.data; val a = current
         if (requestCode == REQ_PHOTO && resultCode == RESULT_OK && uri != null && a != null) {
-            runCatching { Avatars.saveFromUri(this, a, uri) }
-                .onFailure { sub.text = "No pude usar esa imagen." }
-            render()
+            startActivity(Intent(this, CropActivity::class.java).setData(uri).putExtra(CropActivity.EXTRA_AGENT, a)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         }
     }
 

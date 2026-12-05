@@ -90,13 +90,14 @@ class AssistantActivity : Activity() {
         val client = Backend.get(this)
         try {
             if (!Session.valid()) {
-                say("Hola, soy $agent. ¿Cuál es la contraseña?")
+                say("¿Contraseña?")
                 val pass = listen().orEmpty()
                 island.subtitle = "Verificando…"
-                say(client.auth(pass))
-                if (Session.mode == "owner") say("¿Qué necesitas?") else say("¿En qué te ayudo?")
+                val res = client.auth(pass)
+                // Respuesta corta para pasar rápido a la pregunta
+                say(if (Session.isOwner) "Dime." else res.substringBefore(".") + ". Dime.")
             } else {
-                say(if (Session.isOwner) "Dime." else "Dime, visitante.")
+                beep()
             }
 
             var silentTurns = 0
@@ -135,6 +136,15 @@ class AssistantActivity : Activity() {
         endConversation()
     }
 
+    /** Pitido corto en vez de hablar: abre el micrófono al instante. */
+    private fun beep() {
+        runCatching {
+            val tg = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 70)
+            tg.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 120)
+            island.postDelayed({ tg.release() }, 400)
+        }
+    }
+
     private fun isGoodbye(t: String): Boolean {
         val n = norm(t)
         return n in setOf("adios", "chao", "gracias", "eso es todo", "nada", "nada mas", "listo gracias", "ya") ||
@@ -143,7 +153,7 @@ class AssistantActivity : Activity() {
 
     /** Escucha una frase con el reconocedor de Android; las barritas se ponen blancas. */
     private suspend fun listen(): String? = suspendCancellableCoroutine { cont ->
-        val sr = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { recognizer = it }
+        val sr = recognizer ?: Recog.create(this).also { recognizer = it }
         island.mode = IslandView.Mode.USER
         island.subtitle = "Te escucho…"
         sr.setRecognitionListener(object : RecognitionListener {
@@ -167,13 +177,7 @@ class AssistantActivity : Activity() {
             }
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
-        val lang = if (Locale.getDefault().language == "es") Locale.getDefault().toLanguageTag() else "es-ES"
-        sr.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-        })
+        sr.startListening(Recog.intent(this@AssistantActivity))
         cont.invokeOnCancellation { runCatching { sr.cancel() } }
     }
 

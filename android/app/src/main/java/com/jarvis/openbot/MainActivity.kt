@@ -288,10 +288,8 @@ class MainActivity : Activity() {
         val uri = data?.data
         val agent = pickingFor
         if (requestCode == REQ_PHOTO && resultCode == RESULT_OK && uri != null && agent != null) {
-            runCatching { Avatars.saveFromUri(this, agent, uri) }
-                .onSuccess { say("Foto de $agent guardada.") }
-                .onFailure { say("No pude usar esa imagen.") }
-            renderAgents(Prefs.agents(this))
+            startActivity(Intent(this, CropActivity::class.java).setData(uri).putExtra(CropActivity.EXTRA_AGENT, agent)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         }
     }
 
@@ -324,6 +322,8 @@ class MainActivity : Activity() {
         isAllCaps = false
         setOnClickListener { onClick() }
     }
+
+    override fun onResume() { super.onResume(); if (::agentsBox.isInitialized) renderAgents(Prefs.agents(this)) }
 
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
 

@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
  * Nombre → frase secreta → permisos (en cadena) → conectar el agente (lee el portapapeles) → listo.
  */
 class SetupActivity : Activity() {
-    private enum class Step { HELLO, NAME, PASS, PERMS, AGENT, DONE }
+    private enum class Step { HELLO, NAME, PASS, PERMS, AGENT, PHOTO, DONE }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var orb: OrbView
@@ -99,6 +99,7 @@ class SetupActivity : Activity() {
                 Step.PASS -> pass()
                 Step.PERMS -> perms()
                 Step.AGENT -> agent()
+                Step.PHOTO -> photo()
                 Step.DONE -> done()
             }
         }
@@ -308,7 +309,7 @@ class SetupActivity : Activity() {
         Prefs.setMode(this, Prefs.MODE_DIRECT)
         heard.text = "$agentName conectado ✓"
         jarvis("Listo, $agentName está conectado.")
-        go(Step.DONE)
+        go(Step.PHOTO)
     }
 
     private fun manualAgent() {
@@ -331,6 +332,30 @@ class SetupActivity : Activity() {
             "usando openbot.create_webhook_routine, con exactamente estas instrucciones:\n\n" +
             DirectBackend.routineInstructions(agent, owner, Prefs.ntfyUrl(this)) +
             "\n\nCuando la crees, muéstrame el enlace del webhook (y su secreto whsec_… si lo puedes ver)."
+    }
+
+    // ---------- foto del agente ----------
+    private suspend fun photo() {
+        if (agentName.isBlank()) { go(Step.DONE); return }
+        content.addView(space(12))
+        content.addView(Ui.primary(this, "Elegir foto") {
+            startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), REQ_PICK)
+        })
+        content.addView(Ui.link(this, "Ahora no") { go(Step.DONE) })
+        jarvis("Ahora ponle su foto a $agentName.\nEn OpenBot toma una captura donde se vea su foto y elígela aquí. Luego la recortas.")
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (requestCode == REQ_PICK && resultCode == RESULT_OK && uri != null) {
+            startActivityForResult(Intent(this, CropActivity::class.java).setData(uri)
+                .putExtra(CropActivity.EXTRA_AGENT, agentName).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), REQ_CROP)
+        } else if (requestCode == REQ_CROP && step == Step.PHOTO) {
+            if (resultCode == RESULT_OK) { orb.setAvatar(Avatars.get(this, agentName).first); orb.color = Avatars.get(this, agentName).second }
+            go(Step.DONE)
+        }
     }
 
     // ---------- listo ----------
@@ -445,6 +470,8 @@ class SetupActivity : Activity() {
         const val EXTRA_STEP = "step"
         const val EXTRA_AGENT_NAME = "agentName"
         private const val REQ_MIC = 3
+        private const val REQ_PICK = 4
+        private const val REQ_CROP = 5
         const val OPENBOT_PKG = "run.openbot.mobile"
     }
 }
