@@ -228,7 +228,11 @@ class SetupActivity : Activity() {
 
     // ---------- conectar el agente ----------
     private suspend fun agent() {
-        agentAsk(intent.getStringExtra(EXTRA_AGENT_NAME) ?: "Jarvis")
+        intent.getStringExtra(EXTRA_AGENT_NAME)?.let { agentAsk(it); return }
+        var n = ""
+        var q = "Ahora conectemos tu agente de OpenBot, el que ya tienes. ¿Cómo se llama?\nSi todavía no tienes ninguno, di: Jarvis."
+        while (n.isBlank()) { n = cleanName(ask(q, default = "Jarvis")); q = "Perdona, ¿cómo se llama tu agente?" }
+        agentAsk(n)
     }
 
     /** Por defecto el agente se llama Jarvis; si el usuario tiene otro, lo pregunta. */
@@ -240,7 +244,7 @@ class SetupActivity : Activity() {
         copy(setupMsg)
 
         content.addView(Ui.text(this,
-            "1. En la app de OpenBot crea un agente llamado $a (o abre su chat si ya lo tienes) y pégale el mensaje. Ya lo copié.\n" +
+            "1. Abre el chat de $a en OpenBot y pégale el mensaje. Ya lo copié.\n" +
             "2. Copia el enlace que te dé. Luego, en la tarjeta de la routine, toca Regenerar y copia el secreto.\n" +
             "3. Vuelve aquí. Yo los leo solo.", 16f, Ui.DIM).apply { gravity = Gravity.START }, matchWrap())
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@SetupActivity, 24), Ui.dp(this@SetupActivity, 12), 0, Ui.dp(this@SetupActivity, 12)) }
@@ -250,16 +254,8 @@ class SetupActivity : Activity() {
         content.addView(Ui.primary(this, "Abrir OpenBot") { openOpenBot() })
         content.addView(Ui.link(this, "Copiar el mensaje otra vez") { copy(setupMsg); heard.text = "Copiado ✓" })
         content.addView(Ui.link(this, "Pegar a mano") { manualAgent() })
-        content.addView(Ui.link(this, "Mi agente tiene otro nombre") {
-            stepJob?.cancel(); stepJob = scope.launch {
-                var n = ""
-                var q = "¿Cómo se llama tu agente en OpenBot?"
-                while (n.isBlank()) { n = cleanName(ask(q)); q = "Perdona, ¿cómo se llama?" }
-                agentAsk(n)
-            }
-        })
         content.addView(Ui.link(this, "Hacerlo después") { go(Step.DONE) })
-        jarvis("Ahora conectemos mi cerebro. En OpenBot crea un agente llamado $a, o abre el que ya tengas, y pégale el mensaje que copié. Copia el enlace y el secreto, y vuelve. Yo los leo solo.")
+        jarvis("Copié un mensaje para $a. Abre OpenBot, entra a su chat y pégaselo. Copia el enlace y el secreto, y vuelve. Yo los leo solo.")
     }
 
     private fun renderAgentRows() {
@@ -381,7 +377,7 @@ class SetupActivity : Activity() {
     }
 
     /** Pregunta en voz alta y espera la respuesta (hablada o escrita). */
-    private suspend fun ask(question: String, secret: Boolean = false): String {
+    private suspend fun ask(question: String, secret: Boolean = false, default: String? = null): String {
         content.removeAllViews()
         heard.text = ""
         jarvis(question)
@@ -405,6 +401,9 @@ class SetupActivity : Activity() {
             input.requestFocus()
         })
         content.addView(typeBox, matchWrap())
+        if (default != null) content.addView(Ui.link(this, "Usar \"$default\"") {
+            listenJob?.cancel(); listener.cancel(); answer.complete(default)
+        })
         startListen(answer, secret)
         val r = answer.await()
         content.removeAllViews()

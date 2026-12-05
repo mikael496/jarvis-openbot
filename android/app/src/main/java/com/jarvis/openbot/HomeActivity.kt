@@ -43,7 +43,7 @@ class HomeActivity : Activity() {
             setOnClickListener { talk() }
             setOnLongClickListener { toggle(); true }
         }
-        col.addView(orb, LinearLayout.LayoutParams(Ui.dp(this, 300), Ui.dp(this, 300)))
+        col.addView(orb, LinearLayout.LayoutParams(Ui.dp(this@HomeActivity, 300), Ui.dp(this@HomeActivity, 300)))
         titleView = Ui.text(this, "", 26f, bold = true).apply { setPadding(0, Ui.dp(this@HomeActivity, 20), 0, 0) }
         sub = Ui.text(this, "", 15f, Ui.DIM).apply { setPadding(0, Ui.dp(this@HomeActivity, 8), 0, 0) }
         col.addView(titleView); col.addView(sub)
@@ -51,13 +51,13 @@ class HomeActivity : Activity() {
             startActivity(Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_STEP, "agent"))
         }.also { b ->
             col.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = Ui.dp(this, 24)
+                topMargin = Ui.dp(this@HomeActivity, 24)
             })
         }
         chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         col.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = Ui.dp(this, 28)
+                topMargin = Ui.dp(this@HomeActivity, 28)
             })
         root.addView(col, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
@@ -66,7 +66,7 @@ class HomeActivity : Activity() {
             setPadding(Ui.dp(this@HomeActivity, 18), Ui.dp(this@HomeActivity, 18), Ui.dp(this@HomeActivity, 18), Ui.dp(this@HomeActivity, 18))
             setOnClickListener { startActivity(Intent(this@HomeActivity, MainActivity::class.java)) }
         }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
-            topMargin = Ui.dp(this, 16)
+            topMargin = Ui.dp(this@HomeActivity, 16)
         })
         // Encendido abajo
         power = Ui.text(this, "", 15f).apply {
@@ -74,7 +74,7 @@ class HomeActivity : Activity() {
             setOnClickListener { toggle() }
         }
         root.addView(power, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = Ui.dp(this, 36) })
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = Ui.dp(this@HomeActivity, 36) })
         setContentView(root)
     }
 
@@ -132,7 +132,7 @@ class HomeActivity : Activity() {
                 outlineProvider = object : android.view.ViewOutlineProvider() {
                     override fun getOutline(view: View, outline: android.graphics.Outline) = outline.setOval(0, 0, view.width, view.height)
                 }
-            }, LinearLayout.LayoutParams(Ui.dp(this, 52), Ui.dp(this, 52)))
+            }, LinearLayout.LayoutParams(Ui.dp(this@HomeActivity, 52), Ui.dp(this@HomeActivity, 52)))
             item.addView(Ui.text(this, a, 13f, Color.WHITE))
             chips.addView(item)
         }

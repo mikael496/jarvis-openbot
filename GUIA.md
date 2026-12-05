@@ -4,7 +4,7 @@ Unos 20 minutos, solo con el Galaxy A54. No hace falta Termius, Tailscale ni ins
 
 ```
  Celular (Jarvis)                                  Servidor de OpenBot
- "oye Jarvis" + frase secreta ──webhook──▶       tu agente "Jarvis"
+ "oye <tu agente>" + frase  ──webhook──▶       tu agente de OpenBot
  esfera, isla, voz       ◀──respuesta (ntfy)──   Jarvis contesta y dice qué hacer en el celular
 ```
 
@@ -24,11 +24,10 @@ Unos 20 minutos, solo con el Galaxy A54. No hace falta Termius, Tailscale ni ins
 3. **Agregar servidor**: elige un plan y paga. Si la app de Android no te muestra la opción de compra, entra a **openbot.run/app** desde Chrome con el mismo correo: es la misma app en versión web, y la compra está en **Billing** (o en "Add server").
 4. Abre el servidor. Te pedirá **conectar tu IA**: elige Claude (o la que tengas) e inicia sesión. Para Claude se abre una página y pegas el código de vuelta en la app.
 
-## Paso 2. Crear tu agente "Jarvis"
+## Paso 2. Tu agente
 
-En el servidor de OpenBot crea **un** agente y llámalo **Jarvis**, por ejemplo escribiendo:
-*"Crea un agente llamado Jarvis, mi asistente personal, que hable en español"*.
-(Si ya tienes un agente con otro nombre, también sirve: la app te deja decir su nombre.)
+Sirve **el agente que ya tienes** en OpenBot, con el nombre que tenga. Solo si todavía no tienes
+ninguno, crea uno (por ejemplo escribiendo *"Crea un agente llamado Jarvis, mi asistente personal, que hable en español"*).
 
 ## Paso 3. Instalar la app y dejar que Jarvis te guíe
 
@@ -38,7 +37,8 @@ En el servidor de OpenBot crea **un** agente y llámalo **Jarvis**, por ejemplo 
    - **¿Cómo te llamas?** Respóndele en voz alta.
    - **Tu frase secreta** (varias palabras, por ejemplo *"la luna es de queso"*). La dices dos veces.
    - **Permisos**: toca *Dar permisos* y Jarvis te lleva a cada uno. Activa el interruptor y regresa.
-   - **Conectar tu agente**: Jarvis copia un mensaje solo. Toca *Abrir OpenBot*, entra al chat de tu agente Jarvis y **pégalo**. Él crea una routine y aparece una tarjeta con un **enlace**. Cópialo. En la tarjeta toca **regenerar secreto** y copia el **secreto** (`whsec_…`). Vuelve a la app: **los lee sola** del portapapeles.
+   - **¿Cómo se llama tu agente?** Dile el nombre del que ya tienes.
+   - **Conectar tu agente**: Jarvis copia un mensaje solo. Toca *Abrir OpenBot*, entra al chat de tu agente y **pégalo**. Él crea una routine y aparece una tarjeta con un **enlace**. Cópialo. En la tarjeta toca **regenerar secreto** y copia el **secreto** (`whsec_…`). Vuelve a la app: **los lee sola** del portapapeles.
 4. Mientras tanto Jarvis descarga su "oído" (40 MB, una sola vez) y al final dice **"Todo listo"**.
 
 Siempre puedes tocar **🎤** para repetir o **Prefiero escribir** si no quieres hablar.
