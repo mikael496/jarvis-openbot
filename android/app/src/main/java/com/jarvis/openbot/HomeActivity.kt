@@ -24,6 +24,7 @@ class HomeActivity : Activity() {
     private lateinit var power: TextView
     private lateinit var chips: LinearLayout
     private lateinit var connect: View
+    private lateinit var photo: TextView
     private var current: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,6 +48,10 @@ class HomeActivity : Activity() {
         titleView = Ui.text(this, "", 26f, bold = true).apply { setPadding(0, Ui.dp(this@HomeActivity, 20), 0, 0) }
         sub = Ui.text(this, "", 15f, Ui.DIM).apply { setPadding(0, Ui.dp(this@HomeActivity, 8), 0, 0) }
         col.addView(titleView); col.addView(sub)
+        photo = Ui.link(this, "") {
+            current?.let { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), REQ_PHOTO) }
+        }
+        col.addView(photo)
         connect = Ui.primary(this, "Conectar mi agente") {
             startActivity(Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_STEP, "agent"))
         }.also { b ->
@@ -106,6 +111,8 @@ class HomeActivity : Activity() {
             else -> "Estoy apagado. Toca la esfera para hablar."
         }
         connect.visibility = if (a == null) View.VISIBLE else View.GONE
+        photo.visibility = if (a == null) View.GONE else View.VISIBLE
+        if (a != null) photo.text = if (Avatars.hasPhoto(this, a)) "📷  Cambiar la foto de $a" else "📷  Ponle la foto de $a"
         orb.state = if (on || a == null) OrbView.State.IDLE else OrbView.State.OFF
         power.text = if (on) "●  Encendido" else "○  Apagado"
         power.setTextColor(if (on) Ui.ACCENT else Ui.DIM)
@@ -157,7 +164,19 @@ class HomeActivity : Activity() {
         orb.postDelayed({ render() }, 350)
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data; val a = current
+        if (requestCode == REQ_PHOTO && resultCode == RESULT_OK && uri != null && a != null) {
+            runCatching { Avatars.saveFromUri(this, a, uri) }
+                .onFailure { sub.text = "No pude usar esa imagen." }
+            render()
+        }
+    }
+
     companion object {
+        private const val REQ_PHOTO = 9
         /** Enciende la escucha de "oye <nombre>" si todo está listo. */
         fun startListening(ctx: Context): Boolean {
             if (!Prefs.setupDone(ctx) || !Prefs.enabled(ctx) || !VoskModel.isReady(ctx) || Prefs.agents(ctx).isEmpty()) return false
