@@ -154,6 +154,8 @@ class WakeService : Service() {
             if (s != null) s.scope.launch { s.startListening() } else runCatching { start(ctx) }
         }
 
+        val running get() = instance != null
+
         /** Suelta el micrófono (para la conversación). */
         fun pause() { instance?.stopListening() }
 

@@ -54,11 +54,15 @@ class MainActivity : Activity() {
         }
         setContentView(ScrollView(this).apply { addView(col); setBackgroundColor(Color.rgb(11, 18, 32)) })
 
-        col.addView(title("Jarvis para OpenBot", 26f))
-        col.addView(text("Di \"oye\" + el nombre de un agente (por ejemplo \"oye Jorge\") y te responde ese agente."))
+        col.addView(title("Ajustes", 26f))
+        col.addView(button("Repetir la configuración guiada (por voz)") {
+            startActivity(Intent(this, SetupActivity::class.java)); finish()
+        })
 
-        // ---------- 1. Servidor ----------
-        col.addView(title("1. Tu servidor", 18f))
+        // ---------- 1. Agentes ----------
+        col.addView(title("1. Tus agentes", 18f))
+        // El modo VPS queda escondido en "Avanzado" (al final).
+        val advBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         val directBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val bridgeBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val modeGroup = RadioGroup(this)
@@ -69,8 +73,9 @@ class MainActivity : Activity() {
             id = View.generateViewId(); text = "VPS propio con el puente Jarvis"; setTextColor(Color.WHITE)
         }
         modeGroup.addView(rDirect); modeGroup.addView(rBridge)
-        col.addView(modeGroup)
-        col.addView(directBox); col.addView(bridgeBox)
+        advBox.addView(text("Tipo de servidor:"))
+        advBox.addView(modeGroup)
+        col.addView(directBox); advBox.addView(bridgeBox)
         fun showMode() {
             val direct = Prefs.mode(this) == Prefs.MODE_DIRECT
             directBox.visibility = if (direct) View.VISIBLE else View.GONE
@@ -105,7 +110,7 @@ class MainActivity : Activity() {
         })
         directBox.addView(text("Agregar un agente: en OpenBot, abre el chat del agente y pega las instrucciones (botón de abajo). " +
             "Él crea la routine y te muestra el enlace; en la tarjeta toca regenerar para ver el secreto. Pega ambos aquí."))
-        val newName = input("Nombre del agente (ej. Jorge)", "")
+        val newName = input("Nombre del agente (ej. Jarvis)", "")
         directBox.addView(newName)
         directBox.addView(button("Copiar instrucciones para pegarle al agente") {
             val n = newName.text.toString().trim().ifBlank { "tu agente" }
@@ -186,6 +191,7 @@ class MainActivity : Activity() {
         col.addView(title("5. Encender", 18f))
         col.addView(button("Encender Jarvis") {
             if (!VoskModel.isReady(this)) { say("Primero descarga el modelo de voz (paso 3)."); return@button }
+            Prefs.setEnabled(this, true)
             WakeService.start(this)
             say("Escuchando. Di \"oye\" + el nombre de tu agente.")
         })
@@ -194,7 +200,12 @@ class MainActivity : Activity() {
             val a = Prefs.agents(this).firstOrNull() ?: "Jarvis"
             WakeService.launchIsland(this, a)
         })
-        col.addView(button("Apagar") { WakeService.start(this, WakeService.ACTION_STOP); say("Apagado.") })
+        col.addView(button("Apagar") { Prefs.setEnabled(this, false); WakeService.start(this, WakeService.ACTION_STOP); say("Apagado.") })
+
+        col.addView(button("Avanzado ▸") {
+            advBox.visibility = if (advBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        })
+        col.addView(advBox)
 
         status = text("").apply { setTextColor(Color.rgb(56, 189, 248)); setPadding(0, (16 * d).toInt(), 0, 0) }
         col.addView(status)
