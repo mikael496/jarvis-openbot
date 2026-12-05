@@ -69,6 +69,8 @@ class AssistantActivity : Activity() {
     private fun start(i: Intent) {
         agent = i.getStringExtra(EXTRA_AGENT) ?: Prefs.agents(this).firstOrNull() ?: "Jarvis"
         WakeService.cancelWakeNotification(this)
+        // Despierta el servidor de OpenBot mientras pedimos la contraseña
+        if (Prefs.mode(this) == Prefs.MODE_DIRECT) DirectBackend(applicationContext).warmup(agent)
         val (bmp, color) = Avatars.get(this, agent)
         island.agentName = agent
         island.setAvatar(bmp, color)

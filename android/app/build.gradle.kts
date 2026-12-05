@@ -8,17 +8,31 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.jarvis.openbot"
+        applicationId = "com.jarvis.asistente"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        // Cada compilación de GitHub sube el número, para que siempre instale encima.
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0) + 100
+        versionName = "0.2.0"
+    }
+
+    // Llave fija (en el repo, decidido por el dueño) para que cada APK nuevo se instale encima del anterior.
+    signingConfigs {
+        create("jarvis") {
+            storeFile = file("jarvis.jks")
+            storePassword = "jarvis-openbot"
+            keyAlias = "jarvis"
+            keyPassword = "jarvis-openbot"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("jarvis")
+        }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("jarvis")
         }
     }
     compileOptions {

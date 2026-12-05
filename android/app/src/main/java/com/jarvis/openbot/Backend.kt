@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -142,31 +144,59 @@ class DirectBackend(private val ctx: Context) : Backend {
         }
     }
 
+    /**
+     * Despierta el servidor sin gastar una ejecución de la routine: un POST con firma inválida
+     * recibe 503 si el servidor duerme (y eso lo despierta) o 401 si ya está despierto.
+     */
+    fun warmup(agent: String) {
+        val cfg = Prefs.directAgents(ctx).firstOrNull { norm(it.name) == norm(agent) } ?: return
+        val now = System.currentTimeMillis()
+        if (now - lastWarm < 60_000) return
+        lastWarm = now
+        JarvisApp.scope.launch(Dispatchers.IO) {
+            runCatching {
+                val conn = URL(cfg.url).openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 10_000; conn.readTimeout = 15_000
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("webhook-id", "warmup")
+                conn.setRequestProperty("webhook-timestamp", (now / 1000).toString())
+                conn.setRequestProperty("webhook-signature", "v1,warmup")
+                conn.outputStream.use { it.write("{}".toByteArray()) }
+                conn.responseCode; conn.disconnect()
+            }
+        }
+    }
+
     /** OpenBot acepta como clave HMAC el secreto completo en UTF-8 (además del base64 tras "whsec_"). */
     private fun webhookKey(secret: String): ByteArray = secret.trim().toByteArray(Charsets.UTF_8)
 
-    /** Espera en el tema de ntfy la respuesta con este id (hasta 5 min). */
+    /** Espera en el tema de ntfy la respuesta con este id (hasta 5 min), en vivo (stream). */
     private suspend fun waitReply(id: String, since: Long): JSONObject? = withContext(Dispatchers.IO) {
         val deadline = System.currentTimeMillis() + 5 * 60_000
-        while (System.currentTimeMillis() < deadline) {
+        while (System.currentTimeMillis() < deadline && isActive) {
             runCatching {
-                val conn = URL("${Prefs.ntfyUrl(ctx)}/json?poll=1&since=$since").openConnection() as HttpURLConnection
+                val conn = URL("${Prefs.ntfyUrl(ctx)}/json?since=$since").openConnection() as HttpURLConnection
                 conn.connectTimeout = 10_000
-                conn.readTimeout = 15_000
-                val lines = conn.inputStream.bufferedReader().use { it.readLines() }
-                conn.disconnect()
-                for (line in lines) {
-                    val ev = runCatching { JSONObject(line) }.getOrNull() ?: continue
-                    if (ev.optString("event") != "message") continue
-                    var msg = ev.optString("message")
-                    ev.optJSONObject("attachment")?.optString("url")?.takeIf { it.isNotBlank() }?.let { u ->
-                        msg = URL(u).openStream().bufferedReader().use { it.readText() }
+                conn.readTimeout = 70_000 // ntfy manda "keepalive" cada ~45 s
+                try {
+                    conn.inputStream.bufferedReader().use { r ->
+                        while (System.currentTimeMillis() < deadline) {
+                            val line = r.readLine() ?: break
+                            val ev = runCatching { JSONObject(line) }.getOrNull() ?: continue
+                            if (ev.optString("event") != "message") continue
+                            var msg = ev.optString("message")
+                            ev.optJSONObject("attachment")?.optString("url")?.takeIf { it.isNotBlank() }?.let { u ->
+                                msg = URL(u).openStream().bufferedReader().use { it.readText() }
+                            }
+                            val reply = parseReply(msg) ?: continue
+                            if (reply.optString("id") == id) return@withContext reply
+                        }
                     }
-                    val reply = parseReply(msg) ?: continue
-                    if (reply.optString("id") == id) return@withContext reply
-                }
+                } finally { conn.disconnect() }
             }
-            delay(1_500)
+            delay(1_000)
         }
         null
     }
@@ -179,6 +209,8 @@ class DirectBackend(private val ctx: Context) : Backend {
     }
 
     companion object {
+        @Volatile private var lastWarm = 0L
+
         /** Instrucciones para la routine del agente (se copian desde la app). */
         fun routineInstructions(agent: String, owner: String, replyUrl: String) = """
 Esta routine recibe mensajes de voz desde el celular Android de $owner, a través de la app Jarvis. Tú eres $agent.
@@ -191,7 +223,9 @@ En los datos del evento:
 
 MODO VISITANTE (mode = "guest"): no leas ni resumas correos, no reveles memorias, contraseñas, contactos ni datos de $owner, no ejecutes comandos ni cambies nada, y deja actions vacío. Solo conversa amablemente.
 
-CÓMO RESPONDER (obligatorio): tu respuesta normal NO le llega al celular. Al terminar, publícala con exactamente este comando, cambiando solo el JSON:
+RAPIDEZ: la persona está esperando en voz alta. Responde lo antes posible: en cuanto sepas qué decir, manda el curl. No hagas pasos extra antes de responder. Si una tarea es larga, primero responde "Voy" y luego sigue.
+
+CÓMO RESPONDER (obligatorio): tu respuesta normal NO le llega al celular. Publícala con exactamente este comando, cambiando solo el JSON:
 
 curl -s --data-binary @- $replyUrl <<'JARVIS'
 {"id":"<id del evento>","speech":"<lo que dirás en voz alta: breve, natural, en español>","actions":[]}
