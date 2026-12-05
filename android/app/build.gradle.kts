@@ -8,7 +8,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.jarvis.openbot"
+        applicationId = "com.jarvis.asistente"
         minSdk = 26
         targetSdk = 34
         // Cada compilación de GitHub sube el número, para que siempre instale encima.
